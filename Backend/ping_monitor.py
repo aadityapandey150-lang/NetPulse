@@ -1,82 +1,139 @@
+
 import subprocess
 import platform
-import time
+import re
 
-def create_ping_command(domain):
 
+def create_ping_command(domain, count):
     system = platform.system()
 
     if system == "Windows":
-        command = ["ping", "-n", "1", domain]
-
+        return ["ping", "-n", str(count), domain]
     else:
-        command = ["ping", "-c", "1", domain]
+        return ["ping", "-c", str(count), domain]
 
-    return command
 
-def check_ping(domain):
+def extract_latencies(output):
+    if platform.system() == "Windows":
+        pattern = r"time[=<](\d+)ms"
+    else:
+        pattern = r"time[=<]([\d.]+)\s*ms"
 
-    command = create_ping_command(domain)
+    matches = re.findall(pattern, output)
+    return [float(value) for value in matches]
 
-    start_time = time.perf_counter()
+
+def calculate_packet_loss(sent, received):
+    lost = sent - received
+    return round((lost / sent) * 100, 2)
+
+
+def calculate_jitter(latencies):
+    if len(latencies) < 2:
+        return 0
+
+    differences = []
+
+    for i in range(1, len(latencies)):
+        difference = abs(latencies[i] - latencies[i - 1])
+        differences.append(difference)
+
+    return round(sum(differences) / len(differences), 2)
+
+
+def check_ping(domain, count=10):
+    command = create_ping_command(domain, count)
 
     try:
         result = subprocess.run(
             command,
             capture_output=True,
             text=True,
-            timeout=5
+            timeout=count * 3 + 10
         )
 
-        end_time = time.perf_counter()
+        latencies = extract_latencies(result.stdout)
+        received = len(latencies)
 
-        if result.returncode == 0:
-            latency = (end_time - start_time) * 1000
+        packet_loss = calculate_packet_loss(count, received)
 
-            return {
-                "status": "Reachable",
-                "latency": round(latency, 2)
-            }
-
+        if latencies:
+            minimum = min(latencies)
+            maximum = max(latencies)
+            average = sum(latencies) / received
+            jitter = calculate_jitter(latencies)
         else:
-            return {
-                "status": "Unreachable",
-                "latency": None
-            }
-
-    except subprocess.TimeoutExpired:
+            minimum = maximum = average = jitter = None
 
         return {
-            "status": "Timeout",
-            "latency": None
+            "sent": count,
+            "received": received,
+            "packet_loss": packet_loss,
+            "minimum": minimum,
+            "maximum": maximum,
+            "average": round(average, 2) if average is not None else None,
+            "jitter": jitter
         }
 
-def display_result(domain, result):
+    except subprocess.TimeoutExpired:
+        return None
 
-    print("\nNETPULSE PING REPORT")
-    print("--------------------")
+def classify_latency(result):
+    if result < 50:
+        return "Excellent"
 
-    print("Domain:", domain)
-    print("Status:", result["status"])
+    elif result < 100:
+        return "Good"
 
-    if result["latency"] is not None:
-        print("Response Time:", result["latency"], "ms")
+    elif result < 200:
+        return "High"
 
     else:
-        print("Response Time: Not available")
+        return "Very High"
+
+
+def display_report(domain, result):
+    print("\nNETPULSE NETWORK REPORT")
+    print("-----------------------")
+
+    print("Destination:", domain)
+    print("Packets sent:", result["sent"])
+    print("Packets received:", result["received"])
+    print("Packet loss:", result["packet_loss"], "%")
+
+    if result["average"] is not None:
+
+        print("Minimum latency:", result["minimum"], "ms -",
+              classify_latency(result["minimum"]))
+
+        print("Maximum latency:", result["maximum"], "ms -",
+              classify_latency(result["maximum"]))
+
+        print("Average latency:", result["average"], "ms -",
+              classify_latency(result["average"]))
+
+        print("Jitter:", result["jitter"], "ms")
+
+    else:
+        print("No successful ping responses.")
+
 
 def main():
-
     domain = input("Enter domain name: ").strip().lower()
 
     if not domain:
         print("Domain cannot be empty.")
         return
 
-    result = check_ping(domain)
+    result = check_ping(domain, 10)
 
-    display_result(domain, result)
+    if result is None:
+        print("Ping operation timed out.")
+        return
+
+    display_report(domain, result)
 
 
 if __name__ == "__main__":
     main()
+
