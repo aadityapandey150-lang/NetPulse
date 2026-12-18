@@ -16,7 +16,7 @@ def get_ram_usage():
 
     percentage = memory.percent
 
-    return total, available, used, percentage
+    return total, used, available, percentage
 
 def classify_ram_usage(percentage):
 
