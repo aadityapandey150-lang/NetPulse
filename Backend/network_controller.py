@@ -1,19 +1,29 @@
 from network_interface_monitor import get_network_interfaces
 from network_speed_monitor import get_network_speed_once 
+from network_logger import log_network_event
 
 def get_network_monitoring_data():
     try:
+        log_network_event("Network monitoring started")
+
         interfaces = get_network_interfaces()
         speed = get_network_speed_once()
 
+        log_network_event("Network monitoring completed successfully")
+
         return {
-            "interfaces" : interfaces,
-            "network_speed" : speed
+            "interfaces": interfaces,
+            "network_speed": speed
         }
 
     except Exception as e:
+        log_network_event(
+            f"Network monitoring failed: {e}",
+            level="error"
+        )
+
         return {
-            "error" : str(e)
+            "error": str(e)
         }
     
 if __name__ == "__main__":
