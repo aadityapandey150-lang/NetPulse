@@ -63,6 +63,61 @@ def display_ram_report(report):
 
     print(f"RAM Status: {report['ram_status']}")
 
+def get_memory_pressure():
+
+    memory = psutil.virtual_memory()
+    swap = psutil.swap_memory()
+
+    available_percentage = (
+        memory.available / memory.total
+    ) * 100
+
+    if available_percentage <= 10 or swap.percent >= 80:
+        pressure = "Critical"
+
+    elif available_percentage <= 20 or swap.percent >= 50:
+        pressure = "High"
+
+    else:
+        pressure = "Normal"
+
+    return {
+        "available_percentage": round(available_percentage, 2),
+        "swap_used": bytes_to_gb(swap.used),
+        "swap_percentage": swap.percent,
+        "memory_pressure": pressure
+    }
+
+
+def display_memory_pressure():
+
+    pressure_data = get_memory_pressure()
+
+    print("\n===== MEMORY PRESSURE ANALYSIS =====")
+
+    print(
+        "Available RAM:",
+        pressure_data["available_percentage"],
+        "%"
+    )
+
+    print(
+        "Swap Used:",
+        pressure_data["swap_used"],
+        "GB"
+    )
+
+    print(
+        "Swap Usage:",
+        pressure_data["swap_percentage"],
+        "%"
+    )
+
+    print(
+        "Memory Pressure:",
+        pressure_data["memory_pressure"]
+    )
+
 
 if __name__ == "__main__":
 
