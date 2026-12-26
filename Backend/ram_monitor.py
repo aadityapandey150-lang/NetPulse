@@ -1,4 +1,5 @@
 import psutil
+import time
 
 def bytes_to_gb(value):
     gb = value / (1024 ** 3)
@@ -88,7 +89,6 @@ def get_memory_pressure():
         "memory_pressure": pressure
     }
 
-
 def display_memory_pressure():
 
     pressure_data = get_memory_pressure()
@@ -118,9 +118,72 @@ def display_memory_pressure():
         pressure_data["memory_pressure"]
     )
 
+def monitor_ram_over_time(duration=10, interval=2):
+
+    readings = []
+
+    print("\n===== RAM USAGE HISTORY =====")
+
+    start_time = time.time()
+
+    while time.time() - start_time < duration:
+
+        memory = psutil.virtual_memory()
+
+        usage = memory.percent
+
+        readings.append(usage)
+
+        print("RAM Usage:", usage, "%")
+
+        time.sleep(interval)
+
+    average_usage = sum(readings) / len(readings)
+
+    highest_usage = max(readings)
+
+    lowest_usage = min(readings)
+
+    return {
+        "average_usage": round(average_usage, 2),
+        "highest_usage": highest_usage,
+        "lowest_usage": lowest_usage,
+        "total_readings": len(readings)
+    }
+
+def display_ram_history():
+
+    history = monitor_ram_over_time()
+
+    print("\n===== RAM USAGE SUMMARY =====")
+
+    print(
+        "Average Usage:",
+        history["average_usage"],
+        "%"
+    )
+
+    print(
+        "Highest Usage:",
+        history["highest_usage"],
+        "%"
+    )
+
+    print(
+        "Lowest Usage:",
+        history["lowest_usage"],
+        "%"
+    )
+
+    print(
+        "Total Readings:",
+        history["total_readings"]
+    )
 
 if __name__ == "__main__":
 
-    report = get_ram_report()
+    display_ram_report()
 
-    display_ram_report(report)
+    display_memory_pressure()
+
+    display_ram_history()

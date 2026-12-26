@@ -62,6 +62,26 @@ def get_process_report():
 
     return report
 
+def get_top_memory_processes(report, limit=5):
+
+    sorted_processes = sorted(
+        report,
+        key=lambda process: process["memory_usage"],
+        reverse=True
+    )
+
+    return sorted_processes[:limit]
+
+
+def get_top_cpu_processes(report, limit=5):
+
+    sorted_processes = sorted(
+        report,
+        key=lambda process: process["cpu_usage"],
+        reverse=True
+    )
+
+    return sorted_processes[:limit]
 
 def display_process_report(report):
 
@@ -79,10 +99,37 @@ def display_process_report(report):
         print("Status:", process["status"])
         print("-----------------------")
 
+def display_top_processes(report):
+
+    top_memory = get_top_memory_processes(report)
+
+    top_cpu = get_top_cpu_processes(report)
+
+    print("\n===== TOP 5 RAM CONSUMING PROCESSES =====")
+
+    for process in top_memory:
+
+        print(
+            process["name"],
+            "| PID:", process["pid"],
+            "| RAM:", process["memory_usage"], "MB"
+        )
+
+    print("\n===== TOP 5 CPU CONSUMING PROCESSES =====")
+
+    for process in top_cpu:
+
+        print(
+            process["name"],
+            "| PID:", process["pid"],
+            "| CPU:", process["cpu_usage"], "%"
+        )
 
 if __name__ == "__main__":
 
     report = get_process_report()
 
     display_process_report(report)
+
+    display_top_processes(report)
 
